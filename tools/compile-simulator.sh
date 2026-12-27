@@ -19,9 +19,18 @@ PY
 
 # Make.py only accepts --disableProvisioningProfiles with generateProject.
 # Enable the same upstream Bazel setting in this disposable simulator checkout.
-printf '\nbuild --//Telegram:disableProvisioningProfiles\nbuild --jobs=3\n' >> .bazelrc
+jobs=3
+if [[ ${FOUNDATION_HOST:-} == bitrise ]]; then
+    # Keep about 2 GiB per action on small machines. Limit parallel Swift workers.
+    jobs=$(python3 - "$(sysctl -n hw.logicalcpu)" "$(sysctl -n hw.memsize)" <<'PYTHON'
+import sys
+print(max(1, min(6, int(sys.argv[1]), int(sys.argv[2]) // (2 * 1024**3))))
+PYTHON
+)
+fi
+printf '\nbuild --//Telegram:disableProvisioningProfiles\nbuild --jobs=%s\n' "$jobs" >> .bazelrc
 git diff -- .bazelrc > "$out/simulator.patch"
-echo "Starting //Telegram:Telegram debug_sim_arm64 (Bazel $BAZEL, jobs=3)"
+echo "Starting //Telegram:Telegram debug_sim_arm64 (Bazel $BAZEL, jobs=$jobs)"
 python3 -u build-system/Make/Make.py \
   --bazelUserRoot="$RUNNER_TEMP/bazel" build \
   --configurationPath="$config" --xcodeManagedCodesigning \

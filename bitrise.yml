@@ -1,0 +1,42 @@
+format_version: '25'
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: ios
+meta:
+  bitrise.io:
+    stack: osx-xcode-27.1.x
+
+# No push, tag, PR or periodic triggers. Run audit first on the selected commit.
+workflows:
+  audit:
+    envs:
+      - FOUNDATION_MODE: audit
+    after_run:
+      - _foundation
+  simulator:
+    envs:
+      - FOUNDATION_MODE: compile
+    after_run:
+      - _foundation
+  _foundation:
+    steps:
+      - git-clone@8.5.4: {}
+      - script@1.2.1:
+          title: Verify the toolchain and run the selected Foundation check
+          inputs:
+            - content: |-
+                #!/bin/bash
+                set -euo pipefail
+                cd "$BITRISE_SOURCE_DIR"
+                [[ "$FOUNDATION_MODE" == audit || "$FOUNDATION_MODE" == compile ]]
+                work=$(mktemp -d /private/tmp/foundation.XXXXXXXX)
+                mkdir "$work/evidence"
+                # Pass only the environment needed to run the upstream compiler.
+                env -i HOME="$HOME" PATH="$PATH" TMPDIR="$work" LANG=en_US.UTF-8 \
+                  RUNNER_TEMP="$work" FOUNDATION_HOST=bitrise \
+                  GITHUB_WORKSPACE="$PWD" GITHUB_SHA="$(git rev-parse HEAD)" \
+                  bash tools/foundation.sh "$FOUNDATION_MODE" 2>&1 |
+                  sed -E '/(api[_-]?(hash|id)|[Pp]assword|[Tt]oken|[Aa]uthorization|PRIVATE KEY|APP_CONFIG_API_)/d'
+                # Keep binaries off Bitrise storage. The hash is printed by the build.
+                if [[ "$FOUNDATION_MODE" == compile ]]; then
+                  test -s "$work/evidence/SHA256SUMS"
+                fi

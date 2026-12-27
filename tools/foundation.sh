@@ -43,15 +43,22 @@ esac
 test "$(uname -s)" = Darwin
 test "$(uname -m)" = arm64
 sw_vers
-test "$(sw_vers -productVersion | cut -d. -f1)" = "$MACOS"
+host_os=$(sw_vers -productVersion | cut -d. -f1)
+if [[ ${FOUNDATION_HOST:-} == bitrise ]]; then
+    # Bitrise's stable Xcode 27.1 image runs macOS 26. This is a separate
+    # compatibility test, not the upstream macOS 27 Tart reference image.
+    [[ "$host_os" == 26 || "$host_os" == "$MACOS" ]]
+    export DEVELOPER_DIR="$(xcode-select -p)"
+else
+    test "$host_os" = "$MACOS"
+    export DEVELOPER_DIR="/Applications/Xcode_${XCODE}.app/Contents/Developer"
+fi
 echo "CI $GITHUB_SHA / runner ${ImageOS:-unknown} ${ImageVersion:-unknown} / source $UPSTREAM_SHA"
 echo "bash $BASH_VERSION"
 git --version
 python3 --version
 sysctl hw.memsize hw.logicalcpu
 df -h "$RUNNER_TEMP"
-xcode-select -p
-export DEVELOPER_DIR="/Applications/Xcode_${XCODE}.app/Contents/Developer"
 test -d "$DEVELOPER_DIR"
 xcode-select -p
 xcodebuild -version
