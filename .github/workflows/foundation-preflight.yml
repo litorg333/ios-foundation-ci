@@ -5,8 +5,8 @@ permissions:
 
 jobs:
   audit:
-    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
-    runs-on: xcode-27
+    if: github.ref == 'refs/heads/ci/release-13.0.0' && github.event.repository.private == false
+    runs-on: macos-26
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

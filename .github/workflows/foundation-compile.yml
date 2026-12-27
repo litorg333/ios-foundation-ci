@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   compile:
-    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
-    runs-on: xcode-27
+    if: github.ref == 'refs/heads/ci/release-13.0.0' && github.event.repository.private == false
+    runs-on: macos-26
     timeout-minutes: 240
     steps:
       - name: Require a successful audit on the same commit
