@@ -25,6 +25,27 @@ build --features=disable_legacy_signing
 build --define=apple.compress_ipa=true
 build --jobs=3
 RC
+# Pinned rules_apple still tries to package a profile on every device build.
+# In ios_application only, omit the embed step for an unsigned output with no
+# profile. Leave all signing, entitlement and device validation code intact.
+rule=build-system/bazel-rules/rules_apple/apple/internal/ios_rules.bzl
+printf '%s  %s\n' b6776b1c10a2c965f01259dd95ebe1b045afc5e22b3446b8ae81d44f11c3a7da "$rule" | shasum -a 256 -c -
+python3 - "$rule" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+start = text.index("def _ios_application_impl(ctx):")
+end = text.index("def _ios_app_clip_impl(ctx):", start)
+body = text[start:end]
+anchor = "    if platform_prerequisites.platform.is_device:\n        processor_partials.append(\n            partials.provisioning_profile_partial("
+if body.count(anchor) != 1:
+    sys.exit("Unexpected ios_application profile packaging rule")
+condition = '    if platform_prerequisites.platform.is_device and (provisioning_profile or "disable_legacy_signing" not in features):'
+body = body.replace(anchor, condition + anchor[anchor.index("\n"):])
+path.write_text(text[:start] + body + text[end:])
+PY
 echo "Starting //Telegram:Telegram debug_arm64 (Bazel $BAZEL, jobs=3)"
 python3 -u build-system/Make/Make.py \
   --bazelUserRoot="$RUNNER_TEMP/bazel" build \
