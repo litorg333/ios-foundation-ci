@@ -60,7 +60,7 @@ test "$(xcodebuild -version)" = "$(printf 'Xcode %s\nBuild version %s' "$XCODE" 
 test "$(xcrun --sdk iphonesimulator --show-sdk-version)" = "$SDK"
 test "$(xcrun --sdk iphoneos --show-sdk-version)" = "$SDK"
 test "$(python3 -c 'import platform;print(platform.processor())')" = arm
-xcrun --sdk iphonesimulator --show-sdk-path
+xcrun --sdk iphoneos --show-sdk-path
 
 export GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0
 src="$RUNNER_TEMP/Telegram-iOS"
@@ -87,4 +87,4 @@ fi
 git submodule update --init --recursive --filter=blob:none --depth=1 --jobs=5
 check_modules "$RUNNER_TEMP/evidence/submodules.txt"
 df -h .
-bash "$root/tools/compile-simulator.sh"
+bash "$root/tools/compile-device.sh"

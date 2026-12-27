@@ -5,7 +5,7 @@ permissions:
 
 jobs:
   audit:
-    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    if: github.ref == 'refs/heads/ci/unsigned-device' && github.event.repository.private == false
     runs-on: xcode-27
     timeout-minutes: 5
     steps:
